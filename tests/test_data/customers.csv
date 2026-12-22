@@ -1,0 +1,6 @@
+customer_id,first_name,last_name,state,customer_since,risk_category
+CUST001,John,Smith,California,2024-01-15,LOW
+CUST002,Emma,Johnson,Texas,2023-06-20,MEDIUM
+CUST003,Michael,Brown,Florida,2022-09-10,LOW
+CUST004,Sophia,Davis,New York,2024-03-12,HIGH
+CUST005,James,Wilson,Ohio,2023-11-05,MEDIUM
