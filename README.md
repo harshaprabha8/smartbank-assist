@@ -1,16 +1,26 @@
-
 # SmartBank Assist
 
-## Project Overview
+## 1. Project Overview
 
 SmartBank Assist is a Python-based banking application designed to manage customer information, bank accounts, transactions, and card details.
 
-The application supports basic banking operations such as deposits, withdrawals, and fund transfers. It uses CSV files for data storage and Python modules for business logic.
+The application supports essential banking operations such as deposits, withdrawals, and fund transfers. It uses CSV files for data storage and modular Python components for business logic.
 
-## Features
+The project demonstrates Python programming, data handling, banking business rules, transaction validation, automated testing, and version control.
 
-- Customer management
-- Account management
+## 2. Project Objectives
+
+- Develop an interactive command-line banking application.
+- Manage customer, account, transaction, and card information.
+- Implement banking operations with appropriate validations.
+- Apply banking business rules.
+- Build and execute automated test cases using pytest.
+- Maintain and manage source code using Git and GitHub.
+
+## 3. Features
+
+- Customer information management
+- Account information management
 - Account balance enquiry
 - Deposit money
 - Withdraw money
@@ -18,28 +28,43 @@ The application supports basic banking operations such as deposits, withdrawals,
 - Transaction history
 - Debit and credit card details
 - Transaction validation
+- Account status validation
+- Insufficient balance validation
+- ATM withdrawal limit validation
 - Overdraft fee calculation
 - Large transaction review
+- Monthly statement generation
 - Interactive command-line interface
 
-## Technologies Used
+## 4. Technologies Used
 
-- Python
-- CSV
-- Pytest
-- Git (planned)
+| Technology | Purpose |
+|---|---|
+| Python | Application development |
+| CSV | Data storage |
+| Pytest | Automated testing |
+| Git | Version control |
+| GitHub | Source code repository |
+| VS Code | Development environment |
 
-## Project Structure
+## 5. Project Structure
 
 ```text
 smartbank-assist/
 │
 ├── src/
 │   ├── customers/
+│   │   └── customer.py
 │   ├── accounts/
+│   │   └── account.py
 │   ├── transactions/
+│   │   └── transaction.py
 │   ├── cards/
-│   └── utils/
+│   │   └── card.py
+│   ├── utils/
+│   │   ├── banking_service.py
+│   │   └── data_loader.py
+│   └── main.py
 │
 ├── data/
 │   ├── customers.csv
@@ -48,6 +73,15 @@ smartbank-assist/
 │   └── cards.csv
 │
 ├── tests/
+│   ├── test_data/
+│   ├── test_accounts.py
+│   ├── test_banking_operations.py
+│   ├── test_banking_service.py
+│   ├── test_business_rules.py
+│   ├── test_cards.py
+│   ├── test_customers.py
+│   ├── test_data_loader.py
+│   └── test_transactions.py
 │
 ├── notebooks/
 ├── docs/
@@ -59,22 +93,22 @@ smartbank-assist/
 └── .gitignore
 ```
 
-## Installation and Setup
+## 6. Installation and Setup
 
-### 1. Clone the repository
+### Step 1: Clone the repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/harshaprabha8/smartbank-assist.git
 cd smartbank-assist
 ```
 
-### 2. Create a virtual environment
+### Step 2: Create a virtual environment
 
 ```bash
 python -m venv venv
 ```
 
-### 3. Activate the virtual environment
+### Step 3: Activate the virtual environment
 
 Windows PowerShell:
 
@@ -82,92 +116,137 @@ Windows PowerShell:
 .\venv\Scripts\Activate.ps1
 ```
 
-### 4. Install dependencies
+### Step 4: Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Running the Application
+## 7. Running the Application
 
-Start the interactive banking application:
+Start the interactive banking application using:
 
 ```bash
 python -m src.main
 ```
 
-Follow the displayed menu to access the available banking operations.
+Follow the displayed command-line menu to access the available banking operations.
 
-## Running Tests
+## 8. Running Automated Tests
 
-Run all unit tests:
+Run all test cases using:
 
 ```bash
 python -m pytest -v
 ```
 
-The simplified test suite currently contains 28 test cases.
+**Current test result: 30 passed.**
 
-## Data Storage
+The test suite validates application functionality, transaction operations, data handling, and banking business rules.
 
-The application uses CSV files:
+## 9. Data Storage
+
+The application uses CSV files to store banking information.
 
 | File | Purpose |
 |---|---|
 | customers.csv | Customer information |
 | accounts.csv | Account details and balances |
 | transactions.csv | Transaction records |
-| cards.csv | Card information |
+| cards.csv | Debit and credit card information |
 
-## Banking Operations
+Python's CSV module is used to read and update the data. The Decimal data type is used for financial calculations to maintain monetary precision.
+
+## 10. Banking Operations
 
 ### Deposit
-Add money to an active bank account.
+
+Adds money to an active bank account after validating the account and transaction amount.
 
 ### Withdrawal
-Withdraw money from an active account with balance and ATM limit validation.
+
+Withdraws money from an active account after checking the available balance, card validity for ATM withdrawals, and applicable ATM limits.
 
 ### Fund Transfer
-Transfer money between two different accounts.
+
+Transfers money between two different accounts after validating the accounts and available balance.
+
+### Transaction History
+
+Retrieves transaction records associated with an account.
 
 ### Transaction Review
-Identify transactions that exceed the configured review threshold.
 
-### Overdraft
-Calculate overdraft fees for eligible checking accounts.
+Identifies large transactions that exceed the configured review threshold.
 
-## Testing
+### Overdraft Fee Calculation
 
-Pytest is used to verify application functionality, including:
+Calculates overdraft fees for eligible checking accounts.
 
-- Customer and account operations
-- Transaction handling
-- Card functionality
-- Banking operations
-- Business rule validation
+## 11. Banking Business Rules
+
+- Transaction amounts must be positive.
+- Only active accounts can perform deposits and withdrawals.
+- Withdrawals cannot exceed the available balance.
+- ATM withdrawals require valid card details.
+- ATM withdrawal limits are validated.
+- Fund transfers require valid source and destination accounts.
+- Transfers are rejected when the source account has insufficient funds.
+- Invalid account details are rejected.
+
+## 12. Testing
+
+Pytest is used to validate the application through automated test cases.
+
+Testing includes:
+
+- Customer and account retrieval
+- Account balance verification
+- Deposit operations
+- Withdrawal operations
+- Insufficient balance handling
+- Invalid account handling
+- Negative transaction validation
+- Account status validation
+- Fund transfers
+- Card validation
+- Banking business rule validation
 - CSV data loading
 
-## Project Status
+Separate CSV test data is maintained under `tests/test_data/`. Tests use temporary copies of these files to avoid modifying the application's actual banking data.
+
+## 13. Version Control
+
+Git is used for source code version control, and GitHub is used to host the project repository.
+
+**GitHub Repository:**
+
+https://github.com/harshaprabha8/smartbank-assist
+
+## 14. Project Status
 
 Week 1 development includes:
 
 - Python environment setup
-- Project structure
+- Project structure creation
 - CSV data preparation
-- Banking modules
-- Business logic and validations
-- Unit testing
+- Banking modules development
+- Banking business logic implementation
+- Transaction and account validations
+- Automated unit testing
 - Interactive application verification
+- Git and GitHub integration
 - README documentation
 
-## Future Enhancements
+## 15. Future Enhancements
 
-- Git version control
-- Improved user interface
 - Database integration
-- Advanced banking features
+- User authentication and authorization
+- Improved graphical user interface
+- REST API integration
+- Advanced banking analytics
 - AI-powered banking assistance
 
-## Author
+## 16. Author
 
 SmartBank Assist – Week 1 Project
