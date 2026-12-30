@@ -13,3 +13,4 @@ reportlab
 pytest
 pytest-cov
 httpx
+httpx2
