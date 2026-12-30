@@ -15,60 +15,300 @@ from src.utils.banking_service import (
     validate_card
 )
 
-from src.utils.data_loader import load_accounts, load_transactions
+from src.utils.data_loader import (
+    load_accounts,
+    load_transactions,
+    load_customers,
+    load_cards
+)
+
+from src.utils.statement_exporter import export_statement_pdf
 
 
-# ==================================================
-# CUSTOMER DETAILS
-# ==================================================
+# ============================================================
+# COMMON HELPER FUNCTIONS
+# ============================================================
 
-def customer_details():
+def _money(value):
+    try:
+        return f"${Decimal(str(value)):,.2f}"
+    except (InvalidOperation, ValueError, TypeError):
+        return "$0.00"
+
+
+def _display_customer(customer):
     print("\n========== CUSTOMER DETAILS ==========")
-
-    customer_id = input("Enter Customer ID: ").strip()
-    customer = get_customer(customer_id)
-
-    if customer:
-        print("\n========== CUSTOMER DETAILS ==========")
-        print("Customer Name:", customer["first_name"], customer["last_name"])
-        print("Customer ID:", customer["customer_id"])
-        print("State:", customer.get("state", "Not available"))
-        print("Customer Since:", customer.get("customer_since", "Not available"))
-        print("Risk Category:", customer.get("risk_category", "Not available"))
-    else:
-        print("\nCustomer not found. Please check the Customer ID.")
-
-
-def customer_account_details():
-    print("\n========== CUSTOMER ACCOUNT DETAILS ==========")
-
-    account_id = input("Enter Account ID: ").strip()
-    accounts = load_accounts()
-
-    account = next(
-        (
-            item for item in accounts
-            if item["account_id"].strip() == account_id
-        ),
-        None
+    print("Customer Id:", customer.get("customer_id", "Not available"))
+    print(
+        "Customer Name:",
+        f"{customer.get('first_name', '')} "
+        f"{customer.get('last_name', '')}".strip()
     )
 
-    if not account:
-        print("\nAccount not found. Please check the Account ID.")
-        return
+    for label, key in (
+        ("State", "state"),
+        ("Customer Since", "customer_since"),
+        ("Risk Category", "risk_category")
+    ):
+        print(f"{label}:", customer.get(key, "Not available"))
 
+
+def _view_all_customers():
+    customers = load_customers()
+
+    print("\n========== ALL CUSTOMERS ==========")
+    print(f"Total Customers: {len(customers)}")
+
+    if not customers:
+        print("No customers found.")
+
+    for customer in customers:
+        name = (
+            f"{customer.get('first_name', '')} "
+            f"{customer.get('last_name', '')}"
+        ).strip()
+
+        print(
+            f"{customer.get('customer_id', 'N/A')} | "
+            f"{name} | "
+            f"{customer.get('state', 'N/A')} | "
+            f"{customer.get('risk_category', 'N/A')}"
+        )
+
+    print(
+        f"Displaying {len(customers)} of "
+        f"{len(customers)} customers."
+    )
+
+
+def _display_account(account):
     print("\n========== ACCOUNT DETAILS ==========")
-    print("Account ID:", account["account_id"])
-    print("Customer ID:", account["customer_id"])
-    print("Account Type:", account["account_type"])
-    print("Balance:", account["balance"])
-    print("Status:", account["status"])
-    print("Opened Date:", account["opened_date"])
+
+    for label, key in (
+        ("Account ID", "account_id"),
+        ("Customer ID", "customer_id"),
+        ("Account Type", "account_type"),
+        ("Balance", "balance"),
+        ("Status", "status"),
+        ("Opened Date", "opened_date")
+    ):
+        if key in account:
+            if key == "balance":
+                try:
+                    Decimal(str(account[key]))
+                    value = _money(account[key])
+                except (InvalidOperation, ValueError, TypeError):
+                    value = account[key]
+            else:
+                value = account[key]
+
+            print(f"{label}: {value}")
 
 
-# ==================================================
-# BALANCE AND CARD DETAILS
-# ==================================================
+def _view_all_accounts():
+    accounts = load_accounts()
+
+    print("\n========== ALL ACCOUNTS ==========")
+    print(f"Total Accounts: {len(accounts)}")
+
+    if not accounts:
+        print("No accounts found.")
+
+    for account in accounts:
+        print(
+            f"{account.get('account_id', 'N/A')} | "
+            f"{account.get('customer_id', 'N/A')} | "
+            f"{account.get('account_type', 'N/A')} | "
+            f"{_money(account.get('balance', 0))} | "
+            f"{account.get('status', 'N/A')}"
+        )
+
+    print(
+        f"Displaying {len(accounts)} of "
+        f"{len(accounts)} accounts."
+    )
+
+
+def _display_card(card):
+    print("\n========== CARD DETAILS ==========")
+
+    for label, attr in (
+        ("Card ID", "card_id"),
+        ("Customer ID", "customer_id"),
+        ("Account ID", "account_id"),
+        ("Card Type", "card_type"),
+        ("Card Network", "card_network"),
+        ("Issue Date", "issue_date"),
+        ("Expiry Date", "expiry_date"),
+        ("Credit Limit", "credit_limit"),
+        ("Card Status", "status")
+    ):
+        value = getattr(card, attr, "Not available")
+
+        if attr == "credit_limit":
+            value = _money(value)
+
+        print(f"{label}:", value)
+
+    expired = (
+        callable(getattr(card, "is_expired", None))
+        and card.is_expired()
+    )
+
+    status = str(getattr(card, "status", "")).upper()
+
+    if expired:
+        message = "Card has expired. Please contact the bank."
+    elif status == "ACTIVE":
+        message = "Card is active and valid."
+    elif status == "INACTIVE":
+        message = "Card is inactive. Transactions are not permitted."
+    elif status == "BLOCKED":
+        message = "Card is blocked. Transactions are not permitted."
+    else:
+        message = "Card is unavailable."
+
+    print("Message:", message)
+
+
+def _view_all_cards():
+    cards = load_cards()
+
+    print("\n========== ALL CARDS ==========")
+    print(f"Total Cards: {len(cards)}")
+
+    if not cards:
+        print("No cards found.")
+
+    for card in cards:
+        print(
+            f"{getattr(card, 'card_id', 'N/A')} | "
+            f"{getattr(card, 'customer_id', 'N/A')} | "
+            f"{getattr(card, 'account_id', 'N/A')} | "
+            f"{getattr(card, 'card_type', 'N/A')} | "
+            f"{getattr(card, 'card_network', 'N/A')} | "
+            f"{getattr(card, 'status', 'N/A')}"
+        )
+
+    print(
+        f"Displaying {len(cards)} of "
+        f"{len(cards)} cards."
+    )
+
+
+# ============================================================
+# CUSTOMER DETAILS
+# ============================================================
+
+def customer_details():
+    while True:
+        print("\n========== CUSTOMER SERVICES ==========")
+        print("a. Search Customer by ID")
+        print("b. View All Customers")
+        print("2. Return to Main Menu")
+
+        choice = input("Enter your choice: ").strip().lower()
+
+        if choice == "a":
+            customer_id = input("Enter Customer ID: ").strip()
+            customer = get_customer(customer_id)
+
+            if customer:
+                _display_customer(customer)
+            else:
+                print(
+                    "\nCustomer not found. "
+                    "Please check the Customer ID."
+                )
+
+        elif choice == "b":
+            _view_all_customers()
+
+        elif choice == "2":
+            return
+
+        else:
+            print("Invalid choice. Please select a, b or 2.")
+
+
+# ============================================================
+# CUSTOMER ACCOUNT DETAILS
+# ============================================================
+
+def customer_account_details():
+    while True:
+        print("\n========== ACCOUNT SERVICES ==========")
+        print("a. Search Account by ID")
+        print("b. View All Accounts")
+        print("2. Return to Main Menu")
+
+        choice = input("Enter your choice: ").strip().lower()
+
+        if choice == "a":
+            account_id = input("Enter Account ID: ").strip().upper()
+
+            account = next(
+                (
+                    item for item in load_accounts()
+                    if item["account_id"].strip().upper() == account_id
+                ),
+                None
+            )
+
+            if account:
+                _display_account(account)
+            else:
+                print(
+                    "\nAccount not found. "
+                    "Please check the Account ID."
+                )
+
+        elif choice == "b":
+            _view_all_accounts()
+
+        elif choice == "2":
+            return
+
+        else:
+            print("Invalid choice. Please select a, b or 2.")
+
+
+# ============================================================
+# CARD DETAILS
+# ============================================================
+
+def check_card_details():
+    while True:
+        print("\n========== CARD SERVICES ==========")
+        print("a. Search Card by ID")
+        print("b. View All Cards")
+        print("2. Return to Main Menu")
+
+        choice = input("Enter your choice: ").strip().lower()
+
+        if choice == "a":
+            card_id = input("Enter Card ID: ").strip()
+
+            try:
+                card = get_card_details(card_id)
+                _display_card(card)
+
+            except (ValueError, KeyError) as error:
+                print("Error:", error)
+
+        elif choice == "b":
+            _view_all_cards()
+
+        elif choice == "2":
+            return
+
+        else:
+            print("Invalid choice. Please select a, b or 2.")
+
+
+# ============================================================
+# CHECK ACCOUNT BALANCE
+# ============================================================
 
 def check_balance():
     print("\n========== CHECK ACCOUNT BALANCE ==========")
@@ -77,53 +317,15 @@ def check_balance():
 
     try:
         balance = get_account_balance(account_id)
-        print(f"Available Balance: {balance:.2f}")
+        print(f"Available Balance: {_money(balance)}")
 
     except (ValueError, KeyError) as error:
         print("Error:", error)
 
 
-def check_card_details():
-    print("\n========== CHECK CARD DETAILS ==========")
-
-    card_id = input("Enter Card ID: ").strip()
-
-    try:
-        card = get_card_details(card_id)
-
-        print("\n========== CARD INFORMATION ==========")
-        print("Card ID:", card.card_id)
-        print("Customer ID:", card.customer_id)
-        print("Account ID:", card.account_id)
-        print("Card Type:", card.card_type)
-        print("Card Network:", card.card_network)
-        print("Issue Date:", card.issue_date)
-        print("Expiry Date:", card.expiry_date)
-        print("Credit Limit:", f"{card.credit_limit:.2f}")
-        print("Card Status:", card.status)
-
-        if card.is_expired():
-            print("Message: Card has expired. Please contact the bank.")
-
-        elif card.status == "ACTIVE":
-            print("Message: Card is active and valid.")
-
-        elif card.status == "INACTIVE":
-            print("Message: Card is inactive. Transactions are not permitted.")
-
-        elif card.status == "BLOCKED":
-            print("Message: Card is blocked. Transactions are not permitted.")
-
-        else:
-            print("Message: Card is unavailable.")
-
-    except (ValueError, KeyError) as error:
-        print("Error:", error)
-
-
-# ==================================================
-# AMOUNT INPUT
-# ==================================================
+# ============================================================
+# READ TRANSACTION AMOUNT
+# ============================================================
 
 def read_amount():
     try:
@@ -140,9 +342,9 @@ def read_amount():
         return None
 
 
-# ==================================================
-# DEPOSIT
-# ==================================================
+# ============================================================
+# DEPOSIT MONEY
+# ============================================================
 
 def deposit_money():
     print("\n========== DEPOSIT MONEY ==========")
@@ -159,19 +361,20 @@ def deposit_money():
         if result.status == "SUCCESS":
             print("\nDeposit successful!")
             print("Account ID:", account_id)
-            print(f"Deposit Amount: {amount:.2f}")
-            print(f"Updated Balance: {result.balance:.2f}")
+            print(f"Deposit Amount: {_money(amount)}")
+            print(f"Updated Balance: {_money(result.balance)}")
+
         else:
             print("\nDeposit declined:", result.message)
-            print(f"Current Balance: {result.balance:.2f}")
+            print(f"Current Balance: {_money(result.balance)}")
 
     except (ValueError, KeyError) as error:
         print("Transaction failed:", error)
 
 
-# ==================================================
-# WITHDRAWAL
-# ==================================================
+# ============================================================
+# WITHDRAW MONEY
+# ============================================================
 
 def withdraw_money():
     print("\n========== WITHDRAW MONEY ==========")
@@ -234,22 +437,22 @@ def withdraw_money():
         if result.status == "SUCCESS":
             print("\nWithdrawal successful!")
             print("Account ID:", account_id)
-            print(f"Withdrawal Amount: {amount:.2f}")
+            print(f"Withdrawal Amount: {_money(amount)}")
             print("Channel:", channel)
-            print(f"Updated Balance: {result.balance:.2f}")
+            print(f"Updated Balance: {_money(result.balance)}")
 
         else:
             print("\nWithdrawal DECLINED!")
             print("Reason:", result.message)
-            print(f"Current Balance: {result.balance:.2f}")
+            print(f"Current Balance: {_money(result.balance)}")
 
     except (ValueError, KeyError) as error:
         print("\nWithdrawal failed:", error)
 
 
-# ==================================================
-# MONEY TRANSFER
-# ==================================================
+# ============================================================
+# TRANSFER MONEY
+# ============================================================
 
 def transfer_money():
     print("\n========== MONEY TRANSFER ==========")
@@ -269,23 +472,23 @@ def transfer_money():
             print("\nTransfer successful!")
             print("Source Account:", source)
             print("Target Account:", target)
-            print(f"Transfer Amount: {amount:.2f}")
-            print(f"Source Balance: {result.source_balance:.2f}")
-            print(f"Target Balance: {result.target_balance:.2f}")
+            print(f"Transfer Amount: {_money(amount)}")
+            print(f"Source Balance: {_money(result.source_balance)}")
+            print(f"Target Balance: {_money(result.target_balance)}")
 
         else:
             print("\nTransfer DECLINED!")
             print("Reason:", result.message)
-            print(f"Source Balance: {result.source_balance:.2f}")
-            print(f"Target Balance: {result.target_balance:.2f}")
+            print(f"Source Balance: {_money(result.source_balance)}")
+            print(f"Target Balance: {_money(result.target_balance)}")
 
     except (ValueError, KeyError) as error:
         print("Transfer failed:", error)
 
 
-# ==================================================
+# ============================================================
 # TRANSACTION HISTORY
-# ==================================================
+# ============================================================
 
 def transaction_history():
     print("\n========== TRANSACTION HISTORY ==========")
@@ -303,7 +506,7 @@ def transaction_history():
             print("--------------------------------------")
             print("Transaction ID:", transaction["transaction_id"])
             print("Type:", transaction["transaction_type"])
-            print("Amount:", transaction["amount"])
+            print("Amount:", _money(transaction["amount"]))
             print("Channel:", transaction["channel"])
             print("Status:", transaction["status"])
             print("Date:", transaction["transaction_timestamp"])
@@ -312,11 +515,14 @@ def transaction_history():
         print("Error:", error)
 
 
-# ==================================================
-# MONTHLY STATEMENT
-# ==================================================
+# ============================================================
+# GENERATE MONTHLY ACCOUNT STATEMENT
+# ============================================================
+
 
 def generate_monthly_statement():
+    from calendar import month_name
+
     print("\n========== MONTHLY ACCOUNT STATEMENT ==========")
 
     account_id = input("Enter Account ID: ").strip()
@@ -325,57 +531,37 @@ def generate_monthly_statement():
         year = int(input("Enter Year (YYYY): ").strip())
         month = int(input("Enter Month (1-12): ").strip())
 
+        if year < 1 or month < 1 or month > 12:
+            raise ValueError("Enter a valid year and month.")
+
         statement = monthly_statement(account_id, year, month)
+        pdf_path = export_statement_pdf(statement)
 
-        print("\n========== ACCOUNT STATEMENT ==========")
-        print("Account ID:", statement["account_id"])
-        print(
-            "Statement Month:",
-            f"{statement['month']:02d}/{statement['year']}"
-        )
+        statement_period = f"{month_name[month]} {year}"
 
-        print(
-            "\nOpening Balance:",
-            f"{statement['opening_balance']:.2f}"
-        )
-
-        print("\nTRANSACTION DETAILS")
-        print("--------------------------------------")
-
-        if statement["transactions"]:
-            for transaction in statement["transactions"]:
-                print("Transaction ID:", transaction["transaction_id"])
-                print("Date:", transaction["transaction_timestamp"])
-                print("Type:", transaction["transaction_type"])
-                print("Amount:", transaction["amount"])
-                print("Channel:", transaction["channel"])
-                print("Status:", transaction["status"])
-                print("--------------------------------------")
-        else:
-            print("No transactions found for this month.")
-
-        print(
-            "\nTotal Deposits:",
-            f"{statement['total_deposits']:.2f}"
-        )
-
-        print(
-            "Total Withdrawals:",
-            f"{statement['total_withdrawals']:.2f}"
-        )
-
-        print(
-            "Closing Balance:",
-            f"{statement['closing_balance']:.2f}"
-        )
+        print("\n========== STATEMENT GENERATED SUCCESSFULLY ==========")
+        print(f"Account ID       : {account_id}")
+        print(f"Statement Period : {statement_period}")
+        print(f"Format           : PDF")
+        print(f"Statement Year   : {year}")
+        print(f"Statement Month  : {month}")
+        print(f"PDF Location     : {pdf_path}")
+        print("Your monthly statement is ready.")
+        print("=" * 55)
 
     except (ValueError, KeyError) as error:
         print("\nStatement generation failed:", error)
 
+    except OSError as error:
+        print("\nUnable to save the statement:", error)
 
-# ==================================================
-# DAILY ATM WITHDRAWAL LIMIT
-# ==================================================
+    except Exception as error:
+        print("\nUnexpected error while generating statement:", error)
+
+
+# ============================================================
+# CHECK DAILY ATM WITHDRAWAL LIMIT
+# ============================================================
 
 def check_daily_withdrawal_limit():
     print("\n========== DAILY ATM WITHDRAWAL LIMIT ==========")
@@ -398,26 +584,26 @@ def check_daily_withdrawal_limit():
 
         print(
             "Daily ATM Withdrawal Limit:",
-            f"{result['daily_limit']:.2f}"
+            _money(result["daily_limit"])
         )
 
         print(
             "Today's ATM Withdrawals:",
-            f"{result['used_limit']:.2f}"
+            _money(result["used_limit"])
         )
 
         print(
             "Remaining ATM Withdrawal Limit:",
-            f"{result['remaining_limit']:.2f}"
+            _money(result["remaining_limit"])
         )
 
     except (ValueError, KeyError) as error:
         print("Unable to retrieve ATM limit:", error)
 
 
-# ==================================================
-# TRANSACTION STATUS
-# ==================================================
+# ============================================================
+# VIEW TRANSACTION STATUS
+# ============================================================
 
 def view_transaction_status():
     print("\n========== VIEW TRANSACTION STATUS ==========")
@@ -428,7 +614,8 @@ def view_transaction_status():
     transaction = next(
         (
             txn for txn in transactions
-            if txn["transaction_id"].strip().upper() == transaction_id.upper()
+            if txn["transaction_id"].strip().upper()
+            == transaction_id.upper()
         ),
         None
     )
@@ -441,16 +628,16 @@ def view_transaction_status():
     print(f"Transaction ID : {transaction['transaction_id']}")
     print(f"Account ID     : {transaction['account_id']}")
     print(f"Type           : {transaction['transaction_type']}")
-    print(f"Amount         : {transaction['amount']}")
+    print(f"Amount         : {_money(transaction['amount'])}")
     print(f"Channel        : {transaction['channel']}")
     print(f"Date           : {transaction['transaction_timestamp']}")
     print(f"Status         : {transaction['status']}")
     print("=========================================")
 
 
-# ==================================================
+# ============================================================
 # FLAG TRANSACTION FOR REVIEW
-# ==================================================
+# ============================================================
 
 def flag_transaction_for_review():
     print("\n========== FLAG TRANSACTION FOR REVIEW ==========")
@@ -461,7 +648,8 @@ def flag_transaction_for_review():
     transaction = next(
         (
             txn for txn in transactions
-            if txn["transaction_id"].strip().upper() == transaction_id.upper()
+            if txn["transaction_id"].strip().upper()
+            == transaction_id.upper()
         ),
         None
     )
@@ -476,11 +664,11 @@ def flag_transaction_for_review():
     print("\n========== TRANSACTION REVIEW ==========")
     print(f"Transaction ID : {transaction['transaction_id']}")
     print(f"Account ID     : {transaction['account_id']}")
-    print(f"Amount         : ₹{amount}")
+    print(f"Amount         : {_money(amount)}")
 
     if requires_review:
         print("Review Status  : REVIEW REQUIRED")
-        print("Reason         : Transaction amount exceeds ₹10,000.")
+        print("Reason         : Transaction amount exceeds $10,000.")
     else:
         print("Review Status  : NO REVIEW REQUIRED")
         print("Reason         : Transaction amount is within the threshold.")
@@ -488,9 +676,9 @@ def flag_transaction_for_review():
     print("========================================")
 
 
-# ==================================================
-# MENU CONTROL
-# ==================================================
+# ============================================================
+# CONTINUE OR EXIT
+# ============================================================
 
 def continue_or_exit():
     while True:
@@ -511,6 +699,10 @@ def continue_or_exit():
         else:
             print("Invalid choice. Please enter 1 or 2.")
 
+
+# ============================================================
+# MAIN MENU
+# ============================================================
 
 def display_menu():
     print("\n" + "=" * 48)
@@ -542,12 +734,11 @@ def display_menu():
     print("=" * 48)
 
 
-# ==================================================
+# ============================================================
 # MAIN APPLICATION
-# ==================================================
+# ============================================================
 
 def main():
-
     operations = {
         "1": customer_details,
         "2": customer_account_details,

@@ -1,3 +1,15 @@
+# FastAPI backend
+fastapi
+uvicorn
 
+# Database connectivity
+mysql-connector-python
+pymongo
+
+# PDF statement generation
+reportlab
+
+# Testing
 pytest
 pytest-cov
+httpx

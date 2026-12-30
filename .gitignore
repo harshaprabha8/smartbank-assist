@@ -1,6 +1,26 @@
+# Python virtual environments
 venv/
+.venv/
+.venv-ci/
+
+# Python cache
 __pycache__/
+*.py[cod]
+
+# Testing and coverage
 .pytest_cache/
 .coverage
-*.pyc
+htmlcov/
+
+# Secrets and environment files
 .env
+.env.*
+!.env.example
+
+# Generated reports and archives
+reports/
+*.zip
+
+# IDE files
+.idea/
+.vscode/
