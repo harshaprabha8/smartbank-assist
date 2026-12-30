@@ -1,5 +1,10 @@
+
 pipeline {
     agent any
+
+    environment {
+        PYTHON = 'C:\\Users\\harsha.p.nataraj\\AppData\\Local\\Programs\\Python\\Python315\\python.exe'
+    }
 
     options {
         skipDefaultCheckout(true)
@@ -18,13 +23,14 @@ pipeline {
         stage('Python Environment') {
             steps {
                 echo 'Creating Python virtual environment'
-                bat 'python -m venv .venv-ci'
+                bat '"%PYTHON%" -m venv .venv-ci'
             }
         }
 
         stage('Install Dependencies') {
             steps {
                 echo 'Installing project dependencies'
+                bat '.venv-ci\\Scripts\\python.exe -m pip install --upgrade pip'
                 bat '.venv-ci\\Scripts\\python.exe -m pip install -r requirements.txt'
             }
         }
