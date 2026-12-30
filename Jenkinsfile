@@ -4,6 +4,7 @@ pipeline {
 
     environment {
         PYTHON = 'C:\\Users\\harsha.p.nataraj\\AppData\\Local\\Programs\\Python\\Python315\\python.exe'
+        SMARTBANK_DB_PASSWORD = credentials('smartbank-db-password')
     }
 
     options {
